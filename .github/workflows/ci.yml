@@ -1,0 +1,134 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Python, native extension, and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install uv
+        uses: astral-sh/setup-uv@v8
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install locked dependencies
+        run: uv sync --frozen --extra dev
+      - name: Ruff format
+        run: uv run ruff format --check .
+      - name: Ruff lint
+        run: uv run ruff check .
+      - name: Strict type analysis
+        run: uv run mypy backend
+      - name: Backend tests and coverage
+        run: uv run pytest --cov=astra_arena --cov-report=term-missing --cov-report=xml --cov-fail-under=80
+      - name: Verify native module
+        run: uv run python -c "from astra_arena.native import native_acceleration_enabled; assert native_acceleration_enabled()"
+
+  frontend:
+    name: TypeScript, component tests, and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check console
+        run: npm run check
+
+  postgres-redis-smoke:
+    name: PostgreSQL and Redis smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: astra_arena
+          POSTGRES_USER: astra
+          POSTGRES_PASSWORD: astra_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U astra -d astra_arena"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      ENVIRONMENT: ci
+      DATABASE_URL: postgresql+asyncpg://astra:astra_ci@localhost:5432/astra_arena
+      REDIS_URL: redis://localhost:6379/0
+      TOKEN_SECRET: ci-only-secret-with-at-least-thirty-two-characters
+      MODEL_DIRECTORY: /tmp/astra-models
+      AUTO_SEED: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v8
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install locked dependencies
+        run: uv sync --frozen
+      - name: Seed PostgreSQL
+        run: uv run python -m astra_arena.commands.seed
+      - name: Start API
+        run: uv run uvicorn astra_arena.main:app --host 127.0.0.1 --port 8000 > /tmp/astra-api.log 2>&1 &
+      - name: Verify dependencies and API
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8000/health/ready > /tmp/readiness.json; then
+              grep '"event_bus":"redis"' /tmp/readiness.json
+              grep '"event_bus_ready":true' /tmp/readiness.json
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/astra-api.log
+          exit 1
+
+  container-builds:
+    name: Container builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build API image
+        run: docker build --tag astra-arena-api:ci .
+      - name: Build console image
+        run: docker build --tag astra-arena-console:ci frontend
