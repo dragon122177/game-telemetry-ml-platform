@@ -53,7 +53,7 @@ SQLite and a local in-process event bus are used by default for a zero-configura
 | Observability | Prometheus counters/histograms, model-health summaries, alerts, structured health responses |
 | Real time | Redis Pub/Sub in Docker, WebSockets at the edge, bounded local queues for development |
 | Performance | CPython C extension implementing Welford statistics and FNV-1a feature hashing |
-| Delivery | Locked dependencies, Docker images, backend/frontend tests, coverage gate, CodeQL, Dependabot |
+| Delivery | Locked dependencies, Docker images, backend/frontend tests, coverage gate, and CodeQL |
 
 ## Technology
 
