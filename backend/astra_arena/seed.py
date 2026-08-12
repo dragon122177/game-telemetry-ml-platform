@@ -58,6 +58,7 @@ async def _seed_entities(session: AsyncSession) -> None:
         ["PC", "PLAYSTATION", "XBOX"],
         ["RANKED", "CASUAL", "COOP"],
     )
+    events: list[TelemetryEvent] = []
     for index in range(1, 97):
         dormant, unusual = index % 5 == 0 or index % 13 == 0, index % 17 == 0
         inactivity = rng.randint(14, 27) if dormant else rng.randint(0, 5)
@@ -95,7 +96,7 @@ async def _seed_entities(session: AsyncSession) -> None:
             )
             session.add(game_session)
             signature = f"{player.external_id}:{session_id}:{session_index}"
-            session.add(
+            events.append(
                 TelemetryEvent(
                     player_id=player.id,
                     session_id=session_id,
@@ -106,4 +107,7 @@ async def _seed_entities(session: AsyncSession) -> None:
                     checksum=hashlib.sha256(signature.encode()).hexdigest(),
                 )
             )
+    # Flush parent rows first so foreign-key enforcement is portable across engines.
+    await session.flush()
+    session.add_all(events)
     await session.flush()
