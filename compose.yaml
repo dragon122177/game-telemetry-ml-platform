@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: astra_arena
+      POSTGRES_USER: astra
+      POSTGRES_PASSWORD: astra_local
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U astra -d astra_arena"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    environment: &app-env
+      ENVIRONMENT: docker
+      DATABASE_URL: postgresql+asyncpg://astra:astra_local@postgres:5432/astra_arena
+      REDIS_URL: redis://redis:6379/0
+      TOKEN_SECRET: local-compose-secret-change-before-deployment
+      MODEL_DIRECTORY: /app/models
+      AUTO_SEED: "true"
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    ports: ["8000:8000"]
+    volumes: ["model-data:/app/models"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  worker:
+    build: .
+    command: ["python", "-m", "astra_arena.worker"]
+    environment: *app-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      api: { condition: service_healthy }
+    volumes: ["model-data:/app/models"]
+
+  web:
+    build: frontend
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ["3000:80"]
+
+volumes:
+  postgres-data:
+  model-data:

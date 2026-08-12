@@ -1,0 +1,81 @@
+[build-system]
+requires = ["setuptools>=80", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "astra-arena"
+version = "1.0.0"
+description = "Game telemetry and machine-learning operations platform"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Victor Hugo Villamar" }]
+dependencies = [
+  "aiosqlite>=0.21,<1",
+  "asyncpg>=0.30,<1",
+  "fastapi>=0.116,<1",
+  "joblib>=1.5,<2",
+  "numpy>=2.2,<3",
+  "prometheus-client>=0.22,<1",
+  "pydantic-settings>=2.10,<3",
+  "redis>=6.4,<7",
+  "scikit-learn>=1.7,<2",
+  "sqlalchemy>=2.0.43,<3",
+  "uvicorn[standard]>=0.35,<1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx>=0.28,<1",
+  "mypy>=1.17,<2",
+  "pytest>=8.4,<9",
+  "pytest-asyncio>=1.1,<2",
+  "pytest-cov>=6.2,<7",
+  "ruff>=0.12,<1",
+]
+
+[tool.setuptools]
+package-dir = { "" = "backend" }
+
+[tool.setuptools.packages.find]
+where = ["backend"]
+include = ["astra_arena*"]
+
+[tool.pytest.ini_options]
+addopts = "-q --strict-markers"
+asyncio_mode = "auto"
+testpaths = ["backend/tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["B008"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["astra_arena"]
+exclude = ["backend/tests"]
+ignore_missing_imports = true
+
+[tool.coverage.run]
+branch = true
+source = ["astra_arena"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+omit = ["*/commands/*", "*/worker.py"]
+
+[dependency-groups]
+dev = [
+  "httpx>=0.28,<1",
+  "mypy>=1.17,<2",
+  "pytest>=8.4,<9",
+  "pytest-asyncio>=1.1,<2",
+  "pytest-cov>=6.2,<7",
+  "ruff>=0.12,<1",
+]

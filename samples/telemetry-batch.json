@@ -1,0 +1,31 @@
+{
+  "idempotency_key": "sample-batch-20260812-001",
+  "source": "local-match-service",
+  "events": [
+    {
+      "external_player_id": "ASTRA-0001",
+      "session_id": "5fbb8fa0-d7ec-55fa-b013-03f2c71ef629",
+      "event_type": "combat.damage",
+      "sequence": 101,
+      "happened_at": "2026-08-12T12:00:00Z",
+      "numeric_value": 84.5,
+      "payload": {
+        "weapon": "pulse-rifle",
+        "map": "orbital-yard",
+        "synthetic": true
+      }
+    },
+    {
+      "external_player_id": "ASTRA-0001",
+      "session_id": "5fbb8fa0-d7ec-55fa-b013-03f2c71ef629",
+      "event_type": "match.objective",
+      "sequence": 102,
+      "happened_at": "2026-08-12T12:00:04Z",
+      "numeric_value": 1,
+      "payload": {
+        "objective": "relay-captured",
+        "synthetic": true
+      }
+    }
+  ]
+}
