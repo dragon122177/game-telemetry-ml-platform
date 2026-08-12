@@ -27,7 +27,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "httpx>=0.28,<1",
-  "mypy>=1.17,<2",
+  "mypy>=1.17,<3",
   "pytest>=8.4,<9",
   "pytest-asyncio>=1.1,<2",
   "pytest-cov>=6.2,<7",
@@ -73,7 +73,7 @@ omit = ["*/commands/*", "*/worker.py"]
 [dependency-groups]
 dev = [
   "httpx>=0.28,<1",
-  "mypy>=1.17,<2",
+  "mypy>=1.17,<3",
   "pytest>=8.4,<9",
   "pytest-asyncio>=1.1,<2",
   "pytest-cov>=6.2,<7",
